@@ -1,5 +1,7 @@
-import { BookOpen, Bookmark, Home, Plus } from 'lucide-react';
+import { BookOpen, Bookmark, Heart, Home, LogOut, Plus } from 'lucide-react';
 import type { AppView } from '../types';
+import { useAuth } from './AuthContext';
+import { GoogleMark } from './GoogleAuthModal';
 import { Logo } from './Logo';
 
 interface SidebarProps {
@@ -7,6 +9,8 @@ interface SidebarProps {
   studySetCount: number;
   bookmarkCount: number;
   onNavigate: (view: AppView) => void;
+  onOpenAuth: () => void;
+  onSignOut: () => void;
 }
 
 const NAV_ITEMS: Array<{
@@ -25,7 +29,18 @@ export function Sidebar({
   studySetCount,
   bookmarkCount,
   onNavigate,
+  onOpenAuth,
+  onSignOut,
 }: SidebarProps) {
+  const { user, authReady } = useAuth();
+  const initials =
+    user?.displayName
+      ?.trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() || '')
+      .join('') || 'Q';
+
   const isNavActive = (itemId: string) => {
     if (activeView === itemId) return true;
     if (itemId === 'create' && activeView === 'generating') return true;
@@ -99,16 +114,75 @@ export function Sidebar({
             })}
           </nav>
 
-          {/* Compact poster edition footer accent */}
+          {/* Google Sign-In / Signed-In Account Card */}
+          <div className="mt-4">
+            {authReady && user ? (
+              <div className="surface-card-sm rounded-[3px] p-2.5 animate-card-in">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {user.photoURL ? (
+                    <img
+                      src={user.photoURL}
+                      alt={user.displayName || 'Google user avatar'}
+                      className="w-9 h-9 rounded-[2px] border-2 border-ink object-cover shrink-0 shadow-[2px_2px_0_#E83B78]"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <span
+                      className="w-9 h-9 rounded-[2px] border-2 border-ink bg-poster-yellow text-ink font-display font-black text-[18px] inline-flex items-center justify-center shrink-0 shadow-[2px_2px_0_#E83B78]"
+                      aria-hidden="true"
+                    >
+                      {initials}
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[13px] font-bold leading-tight text-ink truncate">
+                      {user.displayName || 'Student'}
+                    </p>
+                    <p className="text-[11px] font-medium leading-tight text-ink-muted truncate mt-0.5">
+                      {user.email}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onSignOut}
+                  className="poster-btn-secondary mt-2.5 w-full min-h-[34px] px-2.5 py-1 rounded-[2px] text-[12px] inline-flex items-center justify-center gap-1.5"
+                >
+                  <LogOut size={13} strokeWidth={2.3} aria-hidden="true" />
+                  <span>Sign out</span>
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={onOpenAuth}
+                className="poster-btn-primary w-full min-h-[44px] px-3 py-2 rounded-[3px] text-[13.5px] inline-flex items-center justify-center gap-2"
+              >
+                <span className="inline-flex items-center justify-center w-6 h-6 rounded-[2px] bg-white border-2 border-ink shrink-0">
+                  <GoogleMark size={14} />
+                </span>
+                <span className="truncate">Sign in with Google</span>
+              </button>
+            )}
+          </div>
+
+          {/* Compact poster edition footer credit */}
           <div className="mt-4 border-2 border-ink bg-surface-subtle overflow-hidden group shadow-[3px_3px_0_#161616] transition-transform duration-200 hover:-translate-y-0.5">
-            <div className="relative h-20 w-full overflow-hidden border-b-2 border-ink">
-              <img
-                src="/assets/aistudio/image_b870abfd.png"
-                alt="Retro-futuristic Mumbai illustration"
-                className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-110"
-                referrerPolicy="no-referrer"
-              />
-              <div className="absolute inset-0 halftone-overlay opacity-40 pointer-events-none" />
+            <div className="relative px-3 py-3 bg-poster-yellow border-b-2 border-ink">
+              <div className="absolute inset-0 halftone-overlay opacity-25 pointer-events-none" />
+              <p className="relative flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[13px] font-extrabold leading-tight text-ink">
+                <span>Made by Nirmalya</span>
+                <span className="inline-flex items-center gap-1">
+                  with
+                  <Heart
+                    size={13}
+                    strokeWidth={2.4}
+                    className="text-poster-magenta fill-poster-magenta shrink-0 transition-transform duration-300 group-hover:scale-125"
+                    aria-hidden="true"
+                  />
+                  love
+                </span>
+              </p>
             </div>
             <p className="px-3 py-2.5 text-[12px] font-semibold leading-snug text-ink">
               Study less randomly.
@@ -120,23 +194,53 @@ export function Sidebar({
       </aside>
 
       {/* Mobile compact header */}
-      <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 h-[54px] bg-surface border-b-2 border-ink">
+      <header className="md:hidden sticky top-0 z-30 flex items-center justify-between gap-2 px-3.5 h-[54px] bg-surface border-b-2 border-ink">
         <button
           type="button"
           onClick={() => onNavigate('home')}
-          className="inline-flex items-center focus-visible:rounded-sm"
+          className="inline-flex items-center focus-visible:rounded-sm shrink-0"
           aria-label="Go to QUIZLY home"
         >
           <Logo />
         </button>
-        <button
-          type="button"
-          onClick={() => onNavigate('create')}
-          className="poster-btn-primary inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-[3px] text-[13px] whitespace-nowrap shrink-0"
-        >
-          <Plus size={15} strokeWidth={2.6} aria-hidden="true" />
-          New quiz
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          {authReady && user ? (
+            <button
+              type="button"
+              onClick={onSignOut}
+              aria-label={`Sign out ${user.displayName || user.email || ''}`.trim()}
+              className="inline-flex items-center justify-center w-9 h-9 rounded-[3px] border-2 border-ink bg-surface shadow-[2px_2px_0_#E83B78] overflow-hidden shrink-0 transition-transform active:translate-x-[1px] active:translate-y-[1px]"
+            >
+              {user.photoURL ? (
+                <img
+                  src={user.photoURL}
+                  alt={user.displayName || 'Account'}
+                  className="w-full h-full object-cover"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <span className="font-display font-black text-[16px] text-ink">{initials}</span>
+              )}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              aria-label="Sign in with Google"
+              className="poster-btn-secondary inline-flex items-center justify-center w-9 h-9 rounded-[3px] shrink-0"
+            >
+              <GoogleMark size={16} />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onNavigate('create')}
+            className="poster-btn-primary inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1.5 rounded-[3px] text-[13px] whitespace-nowrap shrink-0"
+          >
+            <Plus size={15} strokeWidth={2.6} aria-hidden="true" />
+            New quiz
+          </button>
+        </div>
       </header>
 
       {/* Mobile bottom navigation bar */}

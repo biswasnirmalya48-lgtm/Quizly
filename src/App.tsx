@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import type {
   AnswerRecord,
@@ -11,12 +11,25 @@ import type {
   UploadedFilePayload,
 } from './types';
 import { ClientApiError, requestQuizGeneration } from './utils/api';
+import {
+  deleteStudySetFromCloud,
+  fetchUserSessions,
+  fetchUserStudySets,
+  saveSessionToCloud,
+  saveStudySetToCloud,
+  updateStudySetAttemptInCloud,
+  updateStudySetFlagsInCloud,
+  updateStudySetTitleInCloud,
+} from './utils/cloudSync';
 import { buildQuizSession } from './utils/quizLogic';
+import { INITIAL_SAMPLE_STUDY_SET } from './utils/sampleContent';
 import { loadSessions, loadStudySets, saveSessions, saveStudySets } from './utils/storage';
+import { useAuth } from './components/AuthContext';
 import { BookmarksView } from './components/BookmarksView';
 import { CreateQuizView } from './components/CreateQuizView';
 import { FlashcardView } from './components/FlashcardView';
 import { GeneratingState } from './components/GeneratingState';
+import { GoogleAuthModal } from './components/GoogleAuthModal';
 import { HomeView } from './components/HomeView';
 import { LibraryView } from './components/LibraryView';
 import { QuizView } from './components/QuizView';
@@ -44,15 +57,68 @@ export default function App() {
   const [generationError, setGenerationError] = useState<string | null>(null);
   const [returnViewOnError, setReturnViewOnError] = useState<'home' | 'create'>('home');
 
+  const { user, authReady, signOutUser } = useAuth();
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const syncedUidRef = useRef<string | null>(null);
+  const studySetsRef = useRef(studySets);
+  const sessionsRef = useRef(sessions);
 
   useEffect(() => {
+    studySetsRef.current = studySets;
     saveStudySets(studySets);
   }, [studySets]);
 
   useEffect(() => {
+    sessionsRef.current = sessions;
     saveSessions(sessions);
   }, [sessions]);
+
+  // One-time cloud load when user signs in with Google
+  useEffect(() => {
+    if (!authReady) return;
+    if (!user) {
+      syncedUidRef.current = null;
+      return;
+    }
+    if (syncedUidRef.current === user.uid) return;
+    syncedUidRef.current = user.uid;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const [cloudSets, cloudSessions] = await Promise.all([
+          fetchUserStudySets(user.uid),
+          fetchUserSessions(user.uid),
+        ]);
+        if (cancelled) return;
+
+        if (cloudSets.length > 0) {
+          setStudySets(cloudSets);
+          setSessions(cloudSessions);
+        } else {
+          // If the signed-in account has no cloud sets yet, upload any user-created local sets
+          const localCustomSets = studySetsRef.current.filter((s) => !s.isSample);
+          if (localCustomSets.length > 0) {
+            await Promise.all(
+              localCustomSets.slice(0, 10).map((s) => saveStudySetToCloud(user.uid, s)),
+            );
+          } else if (studySetsRef.current.length === 0) {
+            setStudySets([INITIAL_SAMPLE_STUDY_SET]);
+          }
+          if (cloudSessions.length > 0) {
+            setSessions(cloudSessions);
+          }
+        }
+      } catch {
+        // Error already logged via handleFirestoreError; keep local state usable
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, user]);
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -107,6 +173,9 @@ export default function App() {
         );
 
         setStudySets((prev) => [createdSet, ...prev]);
+        if (user) {
+          void saveStudySetToCloud(user.uid, createdSet).catch(() => {});
+        }
         setActiveSetId(createdSet.id);
         setActiveQuiz({
           studySetId: createdSet.id,
@@ -128,7 +197,7 @@ export default function App() {
         setIsGenerating(false);
       }
     },
-    [view],
+    [view, user],
   );
 
   const handleStartQuiz = useCallback(
@@ -177,6 +246,14 @@ export default function App() {
         durationSeconds,
       });
 
+      const lastAttempt = {
+        accuracy: completed.accuracy,
+        correct: completed.correctCount,
+        total: completed.totalQuestions,
+        completedAt: completed.completedAt,
+        durationSeconds: completed.durationSeconds,
+      };
+
       setLastSession(completed);
       setSessions((prev) => [completed, ...prev]);
 
@@ -186,75 +263,149 @@ export default function App() {
             ? {
                 ...set,
                 updatedAt: completed.completedAt,
-                lastAttempt: {
-                  accuracy: completed.accuracy,
-                  correct: completed.correctCount,
-                  total: completed.totalQuestions,
-                  completedAt: completed.completedAt,
-                  durationSeconds: completed.durationSeconds,
-                },
+                lastAttempt,
               }
             : set,
         ),
       );
 
+      if (user) {
+        void saveSessionToCloud(user.uid, completed).catch(() => {});
+        if (!activeStudySet.isSample) {
+          void updateStudySetAttemptInCloud(
+            user.uid,
+            activeStudySet.id,
+            lastAttempt,
+            completed.completedAt,
+          ).catch(() => {});
+        }
+      }
+
       setView('results');
       window.scrollTo({ top: 0 });
     },
-    [activeQuiz, activeStudySet],
+    [activeQuiz, activeStudySet, user],
   );
 
-  const handleToggleBookmark = useCallback((studySetId: string, questionId: string) => {
-    setStudySets((prev) =>
-      prev.map((set) => {
-        if (set.id !== studySetId) return set;
-        const exists = set.bookmarkedQuestionIds.includes(questionId);
-        return {
-          ...set,
-          bookmarkedQuestionIds: exists
-            ? set.bookmarkedQuestionIds.filter((id) => id !== questionId)
-            : [...set.bookmarkedQuestionIds, questionId],
-        };
-      }),
-    );
-  }, []);
+  const handleToggleBookmark = useCallback(
+    (studySetId: string, questionId: string) => {
+      const target = studySetsRef.current.find((s) => s.id === studySetId);
+      const nextBookmarks = target
+        ? target.bookmarkedQuestionIds.includes(questionId)
+          ? target.bookmarkedQuestionIds.filter((id) => id !== questionId)
+          : [...target.bookmarkedQuestionIds, questionId]
+        : null;
+      const nowIso = new Date().toISOString();
+
+      setStudySets((prev) =>
+        prev.map((set) => {
+          if (set.id !== studySetId) return set;
+          const exists = set.bookmarkedQuestionIds.includes(questionId);
+          return {
+            ...set,
+            updatedAt: nowIso,
+            bookmarkedQuestionIds: exists
+              ? set.bookmarkedQuestionIds.filter((id) => id !== questionId)
+              : [...set.bookmarkedQuestionIds, questionId],
+          };
+        }),
+      );
+
+      if (user && target && !target.isSample && nextBookmarks) {
+        void updateStudySetFlagsInCloud(
+          user.uid,
+          studySetId,
+          nextBookmarks,
+          target.revisionFlashcardIds,
+          nowIso,
+        ).catch(() => {});
+      }
+    },
+    [user],
+  );
 
   const handleToggleRevisionFlashcard = useCallback(
     (studySetId: string, flashcardId: string) => {
+      const target = studySetsRef.current.find((s) => s.id === studySetId);
+      const nextRevision = target
+        ? target.revisionFlashcardIds.includes(flashcardId)
+          ? target.revisionFlashcardIds.filter((id) => id !== flashcardId)
+          : [...target.revisionFlashcardIds, flashcardId]
+        : null;
+      const nowIso = new Date().toISOString();
+
       setStudySets((prev) =>
         prev.map((set) => {
           if (set.id !== studySetId) return set;
           const exists = set.revisionFlashcardIds.includes(flashcardId);
           return {
             ...set,
+            updatedAt: nowIso,
             revisionFlashcardIds: exists
               ? set.revisionFlashcardIds.filter((id) => id !== flashcardId)
               : [...set.revisionFlashcardIds, flashcardId],
           };
         }),
       );
+
+      if (user && target && !target.isSample && nextRevision) {
+        void updateStudySetFlagsInCloud(
+          user.uid,
+          studySetId,
+          target.bookmarkedQuestionIds,
+          nextRevision,
+          nowIso,
+        ).catch(() => {});
+      }
     },
-    [],
+    [user],
   );
 
-  const handleRenameStudySet = useCallback((id: string, nextTitle: string) => {
-    setStudySets((prev) =>
-      prev.map((set) =>
-        set.id === id
-          ? { ...set, title: nextTitle, updatedAt: new Date().toISOString() }
-          : set,
-      ),
-    );
-    setToastMessage('Study set renamed.');
-  }, []);
+  const handleRenameStudySet = useCallback(
+    (id: string, nextTitle: string) => {
+      const target = studySetsRef.current.find((s) => s.id === id);
+      const nowIso = new Date().toISOString();
+      setStudySets((prev) =>
+        prev.map((set) =>
+          set.id === id ? { ...set, title: nextTitle, updatedAt: nowIso } : set,
+        ),
+      );
+      if (user && target && !target.isSample) {
+        void updateStudySetTitleInCloud(user.uid, id, nextTitle, nowIso).catch(() => {});
+      }
+      setToastMessage('Study set renamed.');
+    },
+    [user],
+  );
 
-  const handleDeleteStudySet = useCallback((id: string) => {
-    setStudySets((prev) => prev.filter((set) => set.id !== id));
-    setSessions((prev) => prev.filter((session) => session.studySetId !== id));
-    setActiveSetId((current) => (current === id ? null : current));
-    setActiveQuiz((current) => (current?.studySetId === id ? null : current));
-    setToastMessage('Study set deleted.');
-  }, []);
+  const handleDeleteStudySet = useCallback(
+    (id: string) => {
+      const target = studySetsRef.current.find((s) => s.id === id);
+      const relatedSessionIds = sessionsRef.current
+        .filter((session) => session.studySetId === id)
+        .map((session) => session.id);
+
+      setStudySets((prev) => prev.filter((set) => set.id !== id));
+      setSessions((prev) => prev.filter((session) => session.studySetId !== id));
+      setActiveSetId((current) => (current === id ? null : current));
+      setActiveQuiz((current) => (current?.studySetId === id ? null : current));
+
+      if (user && target && !target.isSample) {
+        void deleteStudySetFromCloud(user.uid, id, relatedSessionIds).catch(() => {});
+      }
+      setToastMessage('Study set deleted.');
+    },
+    [user],
+  );
+
+  const handleSignOut = useCallback(async () => {
+    try {
+      await signOutUser();
+      setToastMessage('Signed out.');
+    } catch {
+      setToastMessage('Could not sign out right now.');
+    }
+  }, [signOutUser]);
 
   const renderMainContent = () => {
     if (view === 'generating') {
@@ -368,11 +519,19 @@ export default function App() {
         studySetCount={studySets.length}
         bookmarkCount={totalBookmarks}
         onNavigate={navigate}
+        onOpenAuth={() => setAuthModalOpen(true)}
+        onSignOut={() => void handleSignOut()}
       />
 
       <main className="flex-1 min-w-0 px-4 sm:px-8 lg:px-12 pt-7 sm:pt-10 md:pt-12 pb-24 md:pb-16">
         {renderMainContent()}
       </main>
+
+      <GoogleAuthModal
+        open={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        onSignedIn={(firstName) => setToastMessage(`Signed in as ${firstName}.`)}
+      />
 
       {/* Subtle transient feedback toast */}
       {toastMessage && (
