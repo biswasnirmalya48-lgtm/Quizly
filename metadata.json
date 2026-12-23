@@ -1,0 +1,6 @@
+{
+  "name": "QUIZLY",
+  "description": "Your notes in. Your knowledge out. Convert study notes, textbook photos, and PDFs into grounded quizzes and flashcards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
