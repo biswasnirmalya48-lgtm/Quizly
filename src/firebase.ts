@@ -1,65 +1,24 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+// Public Firebase web configuration (security is enforced by Firestore rules and Authorized Domains).
+// Can be overridden via VITE_FIREBASE_* environment variables in Vercel or local .env files.
+const firebaseConfig = {
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'golden-monument-p71nt',
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || '1:954326616965:web:7ccc2dd44677699185d2ec',
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'AIzaSyDHAVU7h0WusRm_eedgt8EStKHwwAAaGVo',
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'golden-monument-p71nt.firebaseapp.com',
+  firestoreDatabaseId:
+    import.meta.env.VITE_FIREBASE_DATABASE_ID ||
+    'ai-studio-quizly-4c2b89a0-8b7d-49ff-82dc-00dfb14131c7',
+  storageBucket:
+    import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || 'golden-monument-p71nt.firebasestorage.app',
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '954326616965',
+};
 
-function getFirebaseConfig() {
-  const raw = process.env.FIREBASE_CONFIG;
-
-  if (raw) {
-    try {
-      return JSON.parse(raw) as FirebaseConfig;
-    } catch {
-      throw new Error(
-        'FIREBASE_CONFIG is set but not valid JSON. Set it as a JSON string in Settings > Secrets.',
-      );
-    }
-  }
-
-  const apiKey = process.env.FIREBASE_API_KEY;
-  const authDomain = process.env.FIREBASE_AUTH_DOMAIN;
-  const projectId = process.env.FIREBASE_PROJECT_ID;
-  const appId = process.env.FIREBASE_APP_ID;
-  const messagingSenderId = process.env.FIREBASE_MESSAGING_SENDER_ID;
-  const storageBucket = process.env.FIREBASE_STORAGE_BUCKET;
-  const firestoreDatabaseId = process.env.FIREBASE_FIRESTORE_DATABASE_ID;
-  const oAuthClientId = process.env.FIREBASE_OAUTH_CLIENT_ID;
-
-  if (!apiKey || !authDomain || !projectId || !appId) {
-    throw new Error(
-      'Firebase is not configured. Set the Firebase config values as secrets in Settings > Secrets\n'
-      + 'Required: FIREBASE_API_KEY, FIREBASE_AUTH_DOMAIN, FIREBASE_PROJECT_ID, FIREBASE_APP_ID\n'
-      + 'Optional: FIREBASE_MESSAGING_SENDER_ID, FIREBASE_STORAGE_BUCKET, FIREBASE_FIRESTORE_DATABASE_ID, FIREBASE_OAUTH_CLIENT_ID\n'
-      + 'Or set FIREBASE_CONFIG as a JSON string with the full config object.',
-    );
-  }
-
-  return {
-    apiKey,
-    authDomain,
-    projectId,
-    appId,
-    messagingSenderId: messagingSenderId || undefined,
-    storageBucket: storageBucket || undefined,
-    firestoreDatabaseId: firestoreDatabaseId || undefined,
-    oAuthClientId: oAuthClientId || undefined,
-  } as FirebaseConfig;
-}
-
-interface FirebaseConfig {
-  apiKey: string;
-  authDomain: string;
-  projectId: string;
-  appId: string;
-  messagingSenderId?: string;
-  storageBucket?: string;
-  firestoreDatabaseId?: string;
-  oAuthClientId?: string;
-}
-
-const firebaseConfig = getFirebaseConfig();
 const app = initializeApp(firebaseConfig);
 
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId ?? '(default)');
+export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
