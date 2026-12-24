@@ -8,14 +8,15 @@ var AIProviderError = class extends Error {
     this.status = status;
   }
 };
-var DEFAULT_MODEL = "gemini-helium";
+var DEFAULT_MODEL = "gemini-3.5-flash-lite";
+var REQUEST_TIMEOUT_MS = 4e4;
 function isTransientError(error) {
   if (!error || typeof error !== "object") return false;
   const status = error.status;
   const message = String(error.message ?? "").toLowerCase();
   return status === 429 || status === 503 || message.includes("rate limit") || message.includes("temporarily unavailable") || message.includes("overloaded");
 }
-async function withRetry(fn, maxRetries = 2) {
+async function withRetry(fn, maxRetries = 1) {
   let lastError;
   for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
     try {
@@ -23,7 +24,7 @@ async function withRetry(fn, maxRetries = 2) {
     } catch (error) {
       lastError = error;
       if (attempt < maxRetries && isTransientError(error)) {
-        const delayMs = 350 * 2 ** attempt;
+        const delayMs = 300 * 2 ** attempt;
         await new Promise((resolve) => setTimeout(resolve, delayMs));
         continue;
       }
@@ -49,6 +50,13 @@ function mapProviderError(error) {
       "The Gemini API key appears invalid or lacks permission. Please verify GEMINI_API_KEY in Settings > Secrets.",
       "API_KEY_MISSING",
       401
+    );
+  }
+  if (lower.includes("timeout") || lower.includes("timed out") || lower.includes("aborted") || lower.includes("abort")) {
+    return new AIProviderError(
+      "The AI service took too long to respond. Try fewer questions or shorter notes and try again.",
+      "PROVIDER_ERROR",
+      504
     );
   }
   return new AIProviderError(
@@ -279,7 +287,10 @@ var GeminiQuizProvider = class {
     }
     this.cachedClient = new GoogleGenAI({
       apiKey,
-      httpOptions: { headers: { "User-Agent": "aistudio-build" } }
+      httpOptions: {
+        timeout: REQUEST_TIMEOUT_MS,
+        headers: { "User-Agent": "aistudio-build" }
+      }
     });
     this.cachedApiKey = apiKey;
     return this.cachedClient;
@@ -512,7 +523,7 @@ function sendJson(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-// api/quiz/extract.ts
+// <stdin>
 async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");

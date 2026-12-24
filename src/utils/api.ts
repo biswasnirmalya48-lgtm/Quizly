@@ -176,11 +176,19 @@ function getFallbackErrorMessage(status: number, action: 'extract' | 'generate')
 export async function extractTextFromUploadedFile(
   file: UploadedFilePayload,
 ): Promise<ExtractResponse> {
-  const response = await fetch('/api/quiz/extract', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ file }),
-  });
+  let response: Response;
+  try {
+    response = await fetch('/api/quiz/extract', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ file }),
+    });
+  } catch {
+    throw new ClientApiError(
+      'Network error while reading your file. Check your connection and try again.',
+      'PROVIDER_ERROR',
+    );
+  }
 
   const payload = (await response.json().catch(() => null)) as
     | ExtractResponse
@@ -203,11 +211,19 @@ export async function requestQuizGeneration(
   sourceType: StudySet['sourceType'],
   sourceName?: string,
 ): Promise<StudySet> {
-  const response = await fetch('/api/quiz/generate', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(request),
-  });
+  let response: Response;
+  try {
+    response = await fetch('/api/quiz/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    });
+  } catch {
+    throw new ClientApiError(
+      'Could not reach the quiz server. Check your connection and try again.',
+      'PROVIDER_ERROR',
+    );
+  }
 
   const payload = (await response.json().catch(() => null)) as
     | RawGenerateResponse

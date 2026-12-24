@@ -87,7 +87,8 @@ export class AIProviderError extends Error {
   }
 }
 
-const DEFAULT_MODEL = 'gemini-helium';
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+const REQUEST_TIMEOUT_MS = 40_000;
 
 function isTransientError(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
@@ -102,7 +103,7 @@ function isTransientError(error: unknown): boolean {
   );
 }
 
-async function withRetry<T>(fn: () => Promise<T>, maxRetries = 2): Promise<T> {
+async function withRetry<T>(fn: () => Promise<T>, maxRetries = 1): Promise<T> {
   let lastError: unknown;
   for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
     try {
@@ -110,7 +111,7 @@ async function withRetry<T>(fn: () => Promise<T>, maxRetries = 2): Promise<T> {
     } catch (error) {
       lastError = error;
       if (attempt < maxRetries && isTransientError(error)) {
-        const delayMs = 350 * 2 ** attempt;
+        const delayMs = 300 * 2 ** attempt;
         await new Promise((resolve) => setTimeout(resolve, delayMs));
         continue;
       }
@@ -147,6 +148,19 @@ function mapProviderError(error: unknown): AIProviderError {
       'The Gemini API key appears invalid or lacks permission. Please verify GEMINI_API_KEY in Settings > Secrets.',
       'API_KEY_MISSING',
       401,
+    );
+  }
+
+  if (
+    lower.includes('timeout') ||
+    lower.includes('timed out') ||
+    lower.includes('aborted') ||
+    lower.includes('abort')
+  ) {
+    return new AIProviderError(
+      'The AI service took too long to respond. Try fewer questions or shorter notes and try again.',
+      'PROVIDER_ERROR',
+      504,
     );
   }
 
@@ -412,7 +426,10 @@ export class GeminiQuizProvider implements QuizLLMProvider {
 
     this.cachedClient = new GoogleGenAI({
       apiKey,
-      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      httpOptions: {
+        timeout: REQUEST_TIMEOUT_MS,
+        headers: { 'User-Agent': 'aistudio-build' },
+      },
     });
     this.cachedApiKey = apiKey;
     return this.cachedClient;
