@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, X } from 'lucide-react';
+import { Check, Heart, X } from 'lucide-react';
 import type {
   AnswerRecord,
   AppView,
@@ -523,8 +523,20 @@ export default function App() {
         onSignOut={() => void handleSignOut()}
       />
 
-      <main className="flex-1 min-w-0 px-4 sm:px-8 lg:px-12 pt-7 sm:pt-10 md:pt-12 pb-24 md:pb-16">
+      <main className="flex-1 min-w-0 px-3.5 sm:px-8 lg:px-12 pt-5 sm:pt-10 md:pt-12 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-16">
         {renderMainContent()}
+
+        {/* Mobile-only creator credit so desktop sidebar stays identical */}
+        <footer className="md:hidden mt-10 pt-4 border-t-2 border-ink/15 flex items-center justify-center gap-1.5 text-[12px] font-bold text-ink-muted">
+          <span>Made by Nirmalya with</span>
+          <Heart
+            size={12}
+            strokeWidth={2.4}
+            className="text-poster-magenta fill-poster-magenta shrink-0"
+            aria-hidden="true"
+          />
+          <span>love</span>
+        </footer>
       </main>
 
       <GoogleAuthModal
@@ -538,15 +550,15 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-[72px] md:bottom-6 right-4 sm:right-6 z-40 max-w-[360px] flex items-center gap-2.5 px-4 py-2.5 rounded-[3px] bg-poster-yellow text-ink border-2 border-ink shadow-[4px_4px_0_#E83B78] text-[13px] font-bold animate-toast-in"
+          className="fixed bottom-[calc(70px+env(safe-area-inset-bottom))] md:bottom-6 left-3.5 right-3.5 sm:left-auto sm:right-6 z-40 sm:max-w-[360px] flex items-center gap-2.5 px-4 py-2.5 rounded-[3px] bg-poster-yellow text-ink border-2 border-ink shadow-[4px_4px_0_#E83B78] text-[13px] font-bold animate-toast-in"
         >
           <Check size={15} strokeWidth={2.8} className="text-ink shrink-0" aria-hidden="true" />
-          <span className="truncate">{toastMessage}</span>
+          <span className="truncate flex-1">{toastMessage}</span>
           <button
             type="button"
             onClick={() => setToastMessage(null)}
             aria-label="Dismiss notification"
-            className="ml-1 p-0.5 text-ink/75 hover:text-ink"
+            className="ml-1 min-h-[32px] min-w-[32px] inline-flex items-center justify-center text-ink/75 hover:text-ink shrink-0"
           >
             <X size={14} strokeWidth={2.6} aria-hidden="true" />
           </button>

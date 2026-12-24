@@ -55,7 +55,76 @@ export const SUPPORTED_DOC_TYPES = new Set([
 ]);
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 
-export function readFileAsBase64(file: File): Promise<UploadedFilePayload> {
+async function compressImageIfNeeded(file: File): Promise<{
+  base64Data: string;
+  mimeType: string;
+  sizeBytes: number;
+} | null> {
+  if (!SUPPORTED_IMAGE_TYPES.has(file.type)) return null;
+  if (file.size <= 450 * 1024) return null;
+
+  return new Promise((resolve) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const maxEdge = 1600;
+        const largest = Math.max(img.naturalWidth, img.naturalHeight);
+        const scale = largest > maxEdge ? maxEdge / largest : 1;
+        const targetW = Math.max(1, Math.round(img.naturalWidth * scale));
+        const targetH = Math.max(1, Math.round(img.naturalHeight * scale));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(null);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        const commaIndex = dataUrl.indexOf(',');
+        const base64Data = commaIndex >= 0 ? dataUrl.slice(commaIndex + 1) : '';
+        if (!base64Data) {
+          resolve(null);
+          return;
+        }
+        const approxBytes = Math.round((base64Data.length * 3) / 4);
+        if (approxBytes >= file.size) {
+          resolve(null);
+          return;
+        }
+        resolve({
+          base64Data,
+          mimeType: 'image/jpeg',
+          sizeBytes: approxBytes,
+        });
+      } catch {
+        resolve(null);
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(null);
+    };
+    img.src = objectUrl;
+  });
+}
+
+export async function readFileAsBase64(file: File): Promise<UploadedFilePayload> {
+  const compressed = await compressImageIfNeeded(file);
+  if (compressed) {
+    return {
+      name: file.name,
+      mimeType: compressed.mimeType,
+      base64Data: compressed.base64Data,
+      sizeBytes: compressed.sizeBytes,
+    };
+  }
+
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {

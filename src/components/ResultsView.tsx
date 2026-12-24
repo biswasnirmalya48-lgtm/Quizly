@@ -73,12 +73,12 @@ export function ResultsView({
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5 flex-wrap">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full sm:w-auto">
             {mistakeQuestions.length > 0 && (
               <button
                 type="button"
                 onClick={() => onReviewMistakes(mistakeQuestions)}
-                className="poster-btn-primary inline-flex items-center gap-2 min-h-[44px] px-5 py-2 rounded-[3px] text-[14px] whitespace-nowrap shrink-0"
+                className="poster-btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[46px] sm:min-h-[44px] px-5 py-2 rounded-[3px] text-[14px] whitespace-nowrap shrink-0"
               >
                 Review mistakes ({mistakeQuestions.length})
               </button>
@@ -88,7 +88,7 @@ export function ResultsView({
               onClick={onTryAgain}
               className={`${
                 mistakeQuestions.length === 0 ? 'poster-btn-primary' : 'poster-btn-secondary'
-              } inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-[3px] text-[14px] whitespace-nowrap shrink-0`}
+              } w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[46px] sm:min-h-[44px] px-4 py-2 rounded-[3px] text-[14px] whitespace-nowrap shrink-0`}
             >
               <RotateCcw size={15} strokeWidth={2.4} aria-hidden="true" />
               Try again
@@ -172,26 +172,26 @@ export function ResultsView({
                           </>
                         ) : null}
                       </p>
-                      <h3 className="text-[16px] font-bold leading-snug text-ink">
+                      <h3 className="text-[16px] font-bold leading-snug text-ink break-words">
                         {question.prompt}
                       </h3>
 
                       <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 text-[13px]">
-                        <div className="px-3.5 py-2.5 rounded-[3px] bg-error-soft border-2 border-ink">
+                        <div className="px-3.5 py-2.5 rounded-[3px] bg-error-soft border-2 border-ink min-w-0">
                           <span className="block text-[11px] font-mono font-bold uppercase text-error mb-0.5">
                             Your answer
                           </span>
-                          <span className="font-semibold text-ink">{rec?.userAnswer || 'No answer'}</span>
+                          <span className="font-semibold text-ink break-words">{rec?.userAnswer || 'No answer'}</span>
                         </div>
-                        <div className="px-3.5 py-2.5 rounded-[3px] bg-success-soft border-2 border-ink">
+                        <div className="px-3.5 py-2.5 rounded-[3px] bg-success-soft border-2 border-ink min-w-0">
                           <span className="block text-[11px] font-mono font-bold uppercase text-success mb-0.5">
                             Correct answer
                           </span>
-                          <span className="font-semibold text-ink">{question.correctAnswer}</span>
+                          <span className="font-semibold text-ink break-words">{question.correctAnswer}</span>
                         </div>
                       </div>
 
-                      <p className="mt-3 text-[14px] font-medium leading-relaxed text-ink-secondary">
+                      <p className="mt-3 text-[14px] font-medium leading-relaxed text-ink-secondary break-words">
                         {question.explanation}
                       </p>
                     </div>
@@ -201,7 +201,7 @@ export function ResultsView({
                       onClick={() => onToggleBookmark(studySet.id, question.id)}
                       aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark question for review'}
                       aria-pressed={isBookmarked}
-                      className={`min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-[3px] border-2 border-ink transition-colors shrink-0 ${
+                      className={`min-h-[42px] min-w-[42px] sm:min-h-[38px] sm:min-w-[38px] inline-flex items-center justify-center rounded-[3px] border-2 border-ink transition-colors shrink-0 ${
                         isBookmarked
                           ? 'bg-poster-yellow text-ink shadow-[2px_2px_0_#E83B78]'
                           : 'bg-surface text-ink hover:bg-poster-yellow'

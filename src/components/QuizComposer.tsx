@@ -280,13 +280,13 @@ export function QuizComposer({
                     clearErrors();
                     setMethod(tab.id);
                   }}
-                  className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 min-h-[38px] px-2.5 sm:px-3.5 py-1.5 rounded-[3px] text-[13px] font-bold transition-all whitespace-nowrap shrink-0 border-2 ${
+                  className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1 sm:gap-1.5 min-h-[42px] sm:min-h-[38px] px-1.5 sm:px-3.5 py-1.5 rounded-[3px] text-[12.5px] sm:text-[13px] font-bold transition-all whitespace-nowrap shrink-0 border-2 ${
                     selected
                       ? 'bg-poster-yellow text-ink border-ink shadow-[2px_2px_0_#161616]'
                       : 'bg-surface/70 text-ink-secondary border-transparent hover:border-ink hover:text-ink'
                   }`}
                 >
-                  <Icon size={14} strokeWidth={2.2} aria-hidden="true" />
+                  <Icon size={14} strokeWidth={2.2} aria-hidden="true" className="shrink-0" />
                   <span className="sm:hidden">{tab.shortLabel}</span>
                   <span className="hidden sm:inline">{tab.label}</span>
                 </button>
@@ -303,7 +303,7 @@ export function QuizComposer({
       )}
 
       {/* Main input zone */}
-      <div className="p-5 bg-surface">
+      <div className="p-4 sm:p-5 bg-surface">
         {method === 'text' ? (
           <div>
             <label htmlFor="quiz-notes-input" className="sr-only">
@@ -318,7 +318,7 @@ export function QuizComposer({
               }}
               placeholder="Paste lecture notes, textbook excerpts, or bullet points here. Or drag and drop a photo or PDF onto this box."
               rows={7}
-              className="w-full resize-y bg-transparent text-[15px] font-medium leading-[1.65] text-ink placeholder:text-ink-muted/75 focus:outline-none min-h-[175px]"
+              className="w-full resize-y bg-transparent text-[16px] sm:text-[15px] font-medium leading-[1.65] text-ink placeholder:text-ink-muted/75 focus:outline-none min-h-[160px] sm:min-h-[175px]"
             />
 
             <div className="mt-3 pt-3 border-t-2 border-ink/15 flex items-center justify-between gap-3 flex-wrap">
@@ -356,7 +356,7 @@ export function QuizComposer({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 text-[12px] font-bold text-ink hover:text-accent transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 min-h-[36px] sm:min-h-0 text-[13px] sm:text-[12px] font-bold text-ink hover:text-accent transition-colors whitespace-nowrap shrink-0"
                   >
                     <Upload size={13} strokeWidth={2.4} aria-hidden="true" />
                     Attach file
@@ -492,7 +492,7 @@ export function QuizComposer({
                         setSourceText(e.target.value);
                       }}
                       rows={7}
-                      className="w-full rounded-[3px] border-2 border-ink bg-canvas/40 p-3.5 text-[14px] font-medium leading-[1.6] text-ink focus:outline-none focus:bg-surface"
+                      className="w-full rounded-[3px] border-2 border-ink bg-canvas/40 p-3.5 text-[16px] sm:text-[14px] font-medium leading-[1.6] text-ink focus:outline-none focus:bg-surface"
                     />
                     <p className="mt-1.5 text-[12px] font-medium text-ink-muted">
                       Edit any wording before generating so your quiz matches your notes exactly.
@@ -518,7 +518,7 @@ export function QuizComposer({
       {activeError && (
         <div
           role="alert"
-          className="mx-5 mb-4 flex items-start gap-2.5 p-3.5 rounded-[3px] bg-error-soft border-2 border-ink shadow-[3px_3px_0_#D6402B] text-[13px] font-semibold leading-relaxed text-error"
+          className="mx-4 sm:mx-5 mb-4 flex items-start gap-2.5 p-3.5 rounded-[3px] bg-error-soft border-2 border-ink shadow-[3px_3px_0_#D6402B] text-[13px] font-semibold leading-relaxed text-error animate-answer-shake"
         >
           <AlertCircle size={16} strokeWidth={2.4} className="shrink-0 mt-0.5" aria-hidden="true" />
           <span>{activeError}</span>
@@ -526,16 +526,16 @@ export function QuizComposer({
       )}
 
       {/* Configuration & Generate bar */}
-      <div className="px-5 py-4 bg-surface-subtle border-t-2 border-ink flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 flex-1">
-          <label className="flex flex-col gap-1">
+      <div className="px-4 sm:px-5 py-4 bg-surface-subtle border-t-2 border-ink flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 flex-1 min-w-0">
+          <label className="flex flex-col gap-1 min-w-0">
             <span className="text-[12px] font-bold text-ink">Questions</span>
             <select
               value={config.questionCount}
               onChange={(e) =>
                 setConfig((prev) => ({ ...prev, questionCount: Number(e.target.value) }))
               }
-              className="min-h-[40px] px-2.5 rounded-[3px] border-2 border-ink bg-surface text-[13px] font-bold text-ink focus:outline-none"
+              className="w-full min-w-0 min-h-[44px] sm:min-h-[40px] px-2.5 rounded-[3px] border-2 border-ink bg-surface text-[16px] sm:text-[13px] font-bold text-ink focus:outline-none"
             >
               {QUESTION_COUNTS.map((count) => (
                 <option key={count} value={count}>
@@ -545,7 +545,7 @@ export function QuizComposer({
             </select>
           </label>
 
-          <label className="flex flex-col gap-1">
+          <label className="flex flex-col gap-1 min-w-0">
             <span className="text-[12px] font-bold text-ink">Difficulty</span>
             <select
               value={config.difficulty}
@@ -555,7 +555,7 @@ export function QuizComposer({
                   difficulty: e.target.value as Difficulty,
                 }))
               }
-              className="min-h-[40px] px-2.5 rounded-[3px] border-2 border-ink bg-surface text-[13px] font-bold text-ink focus:outline-none"
+              className="w-full min-w-0 min-h-[44px] sm:min-h-[40px] px-2.5 rounded-[3px] border-2 border-ink bg-surface text-[16px] sm:text-[13px] font-bold text-ink focus:outline-none"
             >
               <option value="easy">Easy</option>
               <option value="medium">Medium</option>
@@ -564,7 +564,7 @@ export function QuizComposer({
             </select>
           </label>
 
-          <label className="flex flex-col gap-1">
+          <label className="col-span-2 sm:col-span-1 flex flex-col gap-1 min-w-0">
             <span className="text-[12px] font-bold text-ink">Format</span>
             <select
               value={config.format}
@@ -574,7 +574,7 @@ export function QuizComposer({
                   format: e.target.value as QuestionFormat,
                 }))
               }
-              className="min-h-[40px] px-2.5 rounded-[3px] border-2 border-ink bg-surface text-[13px] font-bold text-ink focus:outline-none"
+              className="w-full min-w-0 min-h-[44px] sm:min-h-[40px] px-2.5 rounded-[3px] border-2 border-ink bg-surface text-[16px] sm:text-[13px] font-bold text-ink focus:outline-none"
             >
               <option value="multiple_choice">Multiple choice</option>
               <option value="true_false">True / False</option>
@@ -583,7 +583,7 @@ export function QuizComposer({
             </select>
           </label>
 
-          <label className="flex flex-col gap-1">
+          <label className="col-span-2 sm:col-span-1 flex flex-col gap-1 min-w-0">
             <span className="text-[12px] font-bold text-ink">
               Subject <span className="font-medium text-ink-muted">(optional)</span>
             </span>
@@ -593,7 +593,7 @@ export function QuizComposer({
               onChange={(e) => setConfig((prev) => ({ ...prev, subject: e.target.value }))}
               placeholder="e.g. Biology"
               maxLength={80}
-              className="min-h-[40px] px-2.5 rounded-[3px] border-2 border-ink bg-surface text-[13px] font-medium text-ink placeholder:text-ink-muted/75 focus:outline-none"
+              className="w-full min-w-0 min-h-[44px] sm:min-h-[40px] px-2.5 rounded-[3px] border-2 border-ink bg-surface text-[16px] sm:text-[13px] font-medium text-ink placeholder:text-ink-muted/75 focus:outline-none"
             />
           </label>
         </div>
@@ -602,7 +602,7 @@ export function QuizComposer({
           type="button"
           onClick={handleSubmit}
           disabled={isGenerating || isExtracting}
-          className="poster-btn-primary inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-[3px] text-[14px] disabled:opacity-60 whitespace-nowrap shrink-0"
+          className="poster-btn-primary w-full lg:w-auto inline-flex items-center justify-center gap-2 min-h-[48px] sm:min-h-[44px] px-5 py-2.5 rounded-[3px] text-[15px] sm:text-[14px] disabled:opacity-60 whitespace-nowrap shrink-0"
         >
           {isGenerating ? (
             <>

@@ -199,11 +199,11 @@ export function QuizView({
   return (
     <div className="max-w-[760px] mx-auto">
       {/* Top session bar */}
-      <div className="flex items-center justify-between gap-4 mb-5">
+      <div className="flex items-center justify-between gap-4 mb-2 sm:mb-5">
         <button
           type="button"
           onClick={onExit}
-          className="inline-flex items-center gap-1.5 min-h-[38px] text-[13px] font-bold text-ink hover:text-poster-magenta transition-colors whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[38px] text-[13px] font-bold text-ink hover:text-poster-magenta transition-colors whitespace-nowrap shrink-0"
         >
           <ArrowLeft size={15} strokeWidth={2.5} aria-hidden="true" />
           Exit quiz
@@ -217,10 +217,18 @@ export function QuizView({
         <button
           type="button"
           onClick={onSwitchToFlashcards}
-          className="text-[13px] font-bold text-accent hover:text-poster-magenta transition-colors whitespace-nowrap shrink-0 underline underline-offset-4 decoration-2"
+          className="inline-flex items-center min-h-[44px] sm:min-h-0 text-[13px] font-bold text-accent hover:text-poster-magenta transition-colors whitespace-nowrap shrink-0 underline underline-offset-4 decoration-2"
         >
           Flashcards
         </button>
+      </div>
+
+      {/* Compact mobile quiz context strip */}
+      <div className="sm:hidden mb-4 flex items-center justify-between gap-2 min-w-0">
+        <p className="text-[13px] font-bold text-ink truncate">{studySet.title}</p>
+        <span className="text-[11px] font-mono font-semibold text-ink-muted whitespace-nowrap shrink-0">
+          {modeLabel}
+        </span>
       </div>
 
       {/* Bold ink progress bar */}
@@ -259,8 +267,8 @@ export function QuizView({
             slideDir === 'next' ? 'animate-slide-next' : 'animate-slide-prev'
           }`}
         >
-        <div className="px-5 sm:px-7 py-3 bg-surface-subtle border-b-2 border-ink flex items-center justify-between gap-4">
-          <p className="text-[12px] font-mono font-semibold text-ink">
+        <div className="px-4 sm:px-7 py-3 bg-surface-subtle border-b-2 border-ink flex items-center justify-between gap-3">
+          <p className="text-[11.5px] sm:text-[12px] font-mono font-semibold text-ink min-w-0 break-words">
             {formatDifficultyLabel(currentQuestion.difficulty)}
             <span aria-hidden="true"> · </span>
             {formatTypeLabel(currentQuestion.type)}
@@ -281,7 +289,7 @@ export function QuizView({
             }}
             aria-label={isBookmarked ? 'Remove bookmark from this question' : 'Bookmark this question'}
             aria-pressed={isBookmarked}
-            className={`min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-[2px] border-2 transition-all shrink-0 ${
+            className={`min-h-[42px] min-w-[42px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center rounded-[2px] border-2 transition-all shrink-0 ${
               bookmarkBump > 0 ? 'animate-stamp' : ''
             } ${
               isBookmarked
@@ -293,8 +301,8 @@ export function QuizView({
           </button>
         </div>
 
-        <div className="p-6 sm:p-8 bg-surface">
-          <h1 className="font-display font-black text-[34px] sm:text-[42px] leading-[1.03] text-ink">
+        <div className="p-4 sm:p-8 bg-surface">
+          <h1 className="font-display font-black text-[32px] sm:text-[42px] leading-[1.04] text-ink break-words">
             {currentQuestion.prompt}
           </h1>
 
@@ -344,7 +352,7 @@ export function QuizView({
                     disabled={Boolean(currentRecord)}
                     placeholder="Enter missing word or phrase"
                     autoComplete="off"
-                    className="flex-1 min-h-[48px] px-4 rounded-[3px] border-2 border-ink bg-surface text-[15px] font-semibold text-ink placeholder:text-ink-muted/75 focus:outline-none disabled:bg-surface-subtle"
+                    className="flex-1 min-h-[48px] px-4 rounded-[3px] border-2 border-ink bg-surface text-[16px] sm:text-[15px] font-semibold text-ink placeholder:text-ink-muted/75 focus:outline-none disabled:bg-surface-subtle"
                   />
                   {!currentRecord && (
                     <button
@@ -431,7 +439,9 @@ export function QuizView({
                         >
                           {OPTION_KEYS[idx] ?? idx + 1}
                         </span>
-                        <span className="text-[15px] font-semibold leading-snug">{option}</span>
+                        <span className="text-[14.5px] sm:text-[15px] font-semibold leading-snug break-words min-w-0">
+                          {option}
+                        </span>
                       </span>
 
                       {statusGlyph === 'correct' && (
@@ -492,12 +502,12 @@ export function QuizView({
       </div>
 
       {/* Bottom navigation bar */}
-      <div className="mt-6 flex items-center justify-between gap-4">
+      <div className="mt-6 flex items-center justify-between gap-3 sm:gap-4">
         <button
           type="button"
           onClick={handlePrev}
           disabled={currentIndex === 0}
-          className="poster-btn-secondary inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-[3px] text-[14px] disabled:opacity-40 whitespace-nowrap shrink-0"
+          className="poster-btn-secondary flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 min-h-[48px] sm:min-h-[44px] px-4 py-2 rounded-[3px] text-[14px] disabled:opacity-40 whitespace-nowrap shrink-0"
         >
           <ArrowLeft size={15} strokeWidth={2.4} aria-hidden="true" />
           Previous
@@ -511,7 +521,7 @@ export function QuizView({
           type="button"
           onClick={handleNext}
           disabled={!currentRecord}
-          className="poster-btn-primary inline-flex items-center gap-1.5 min-h-[44px] px-5 py-2 rounded-[3px] text-[14px] disabled:opacity-40 whitespace-nowrap shrink-0"
+          className="poster-btn-primary flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 min-h-[48px] sm:min-h-[44px] px-5 py-2 rounded-[3px] text-[14px] disabled:opacity-40 whitespace-nowrap shrink-0"
         >
           {isLastQuestion ? 'Finish quiz' : 'Next question'}
           <ArrowRight size={15} strokeWidth={2.5} aria-hidden="true" />
