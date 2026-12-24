@@ -110,7 +110,7 @@ async function withRetry<T>(fn: () => Promise<T>, maxRetries = 2): Promise<T> {
     } catch (error) {
       lastError = error;
       if (attempt < maxRetries && isTransientError(error)) {
-        const delayMs = 600 * 2 ** attempt;
+        const delayMs = 350 * 2 ** attempt;
         await new Promise((resolve) => setTimeout(resolve, delayMs));
         continue;
       }
@@ -161,7 +161,7 @@ function normalizeString(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value.trim() : fallback;
 }
 
-function chunkTextForContext(text: string, maxChars = 24000): string {
+function chunkTextForContext(text: string, maxChars = 16000): string {
   const trimmed = text.trim();
   if (trimmed.length <= maxChars) return trimmed;
   // Keep beginning, middle, and ending sections so large documents preserve broad coverage
@@ -191,37 +191,7 @@ function getFileContentBlock(file: ProviderFileInput) {
   };
 }
 
-function sanitizeGeneratedQuiz(raw: unknown): GeneratedQuizDTO {
-  if (!raw || typeof raw !== 'object') {
-    throw new AIProviderError(
-      'The AI provider returned an unreadable response structure. Please try again.',
-      'PROVIDER_ERROR',
-      502,
-    );
-  }
-
-  const obj = raw as Record<string, unknown>;
-  const status = obj.status === 'insufficient_source' ? 'insufficient_source' : 'ok';
-  const statusMessage = normalizeString(obj.statusMessage);
-  const title = normalizeString(obj.title, 'Untitled Study Set');
-  const subject = normalizeString(obj.subject, 'General Studies');
-  const sourceExcerpt = normalizeString(obj.sourceExcerpt);
-
-  if (status === 'insufficient_source') {
-    return {
-      status,
-      statusMessage:
-        statusMessage ||
-        'The supplied material does not contain enough readable facts to write grounded quiz questions.',
-      title,
-      subject,
-      sourceExcerpt,
-      questions: [],
-      flashcards: [],
-    };
-  }
-
-  const rawQuestions = Array.isArray(obj.questions) ? obj.questions : [];
+function sanitizeQuestions(rawQuestions: unknown[]): GeneratedQuestionDTO[] {
   const seenPrompts = new Set<string>();
   const questions: GeneratedQuestionDTO[] = [];
 
@@ -310,6 +280,42 @@ function sanitizeGeneratedQuiz(raw: unknown): GeneratedQuizDTO {
     });
   }
 
+  return questions;
+}
+
+function sanitizeGeneratedQuiz(raw: unknown): GeneratedQuizDTO {
+  if (!raw || typeof raw !== 'object') {
+    throw new AIProviderError(
+      'The AI provider returned an unreadable response structure. Please try again.',
+      'PROVIDER_ERROR',
+      502,
+    );
+  }
+
+  const obj = raw as Record<string, unknown>;
+  const status = obj.status === 'insufficient_source' ? 'insufficient_source' : 'ok';
+  const statusMessage = normalizeString(obj.statusMessage);
+  const title = normalizeString(obj.title, 'Untitled Study Set');
+  const subject = normalizeString(obj.subject, 'General Studies');
+  const sourceExcerpt = normalizeString(obj.sourceExcerpt);
+
+  if (status === 'insufficient_source') {
+    return {
+      status,
+      statusMessage:
+        statusMessage ||
+        'The supplied material does not contain enough readable facts to write grounded quiz questions.',
+      title,
+      subject,
+      sourceExcerpt,
+      questions: [],
+      flashcards: [],
+    };
+  }
+
+  const rawQuestions = Array.isArray(obj.questions) ? obj.questions : [];
+  const questions = sanitizeQuestions(rawQuestions);
+
   if (questions.length === 0) {
     throw new AIProviderError(
       'No valid grounded questions could be generated from this source. Try adding a bit more detail or using clearer notes.',
@@ -345,12 +351,54 @@ function sanitizeGeneratedQuiz(raw: unknown): GeneratedQuizDTO {
   };
 }
 
+const QUIZ_RESPONSE_SCHEMA = {
+  type: 'object',
+  properties: {
+    status: { type: 'string', enum: ['ok', 'insufficient_source'] },
+    statusMessage: { type: 'string' },
+    title: { type: 'string' },
+    subject: { type: 'string' },
+    sourceExcerpt: { type: 'string' },
+    questions: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          type: { type: 'string', enum: ['multiple_choice', 'true_false', 'fill_in_blank'] },
+          prompt: { type: 'string' },
+          options: { type: 'array', items: { type: 'string' } },
+          correctAnswer: { type: 'string' },
+          explanation: { type: 'string' },
+          hint: { type: 'string' },
+          sourceReference: { type: 'string' },
+          difficulty: { type: 'string', enum: ['easy', 'medium', 'hard'] },
+          concept: { type: 'string' },
+        },
+        required: [
+          'type',
+          'prompt',
+          'options',
+          'correctAnswer',
+          'explanation',
+          'hint',
+          'sourceReference',
+          'difficulty',
+          'concept',
+        ],
+      },
+    },
+  },
+  required: ['status', 'title', 'subject', 'sourceExcerpt', 'questions'],
+} as const;
+
 export class GeminiQuizProvider implements QuizLLMProvider {
   readonly name = 'gemini';
+  private cachedClient: GoogleGenAI | null = null;
+  private cachedApiKey = '';
 
   private getClient(): GoogleGenAI {
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey || !apiKey.trim()) {
+    const apiKey = process.env.GEMINI_API_KEY?.trim() ?? '';
+    if (!apiKey) {
       throw new AIProviderError(
         'Gemini API key is not configured yet. Please set GEMINI_API_KEY in Settings > Secrets to generate quizzes from your notes.',
         'API_KEY_MISSING',
@@ -358,20 +406,25 @@ export class GeminiQuizProvider implements QuizLLMProvider {
       );
     }
 
-    return new GoogleGenAI({
+    if (this.cachedClient && this.cachedApiKey === apiKey) {
+      return this.cachedClient;
+    }
+
+    this.cachedClient = new GoogleGenAI({
       apiKey,
       httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
     });
+    this.cachedApiKey = apiKey;
+    return this.cachedClient;
   }
 
   async extractTextFromFile(file: ProviderFileInput): Promise<ExtractedSourceDTO> {
     const ai = this.getClient();
 
     const prompt = [
-      'Transcribe all readable study text, headings, definitions, lists, and formulas from this uploaded file accurately.',
-      'Do NOT invent missing words or pretend to read blurry, blank, or illegible content.',
-      'If the image or PDF contains no readable educational text or is too blurry/blank to transcribe reliably, set status to "unreadable" and explain clearly why in statusMessage.',
-      'Preserve logical section headings where visible so quiz questions can reference them.',
+      'Transcribe all readable study text, headings, definitions, lists, and formulas accurately.',
+      'Never invent text or pretend to read blurry/blank content.',
+      'If unreadable or blank, set status="unreadable" and explain why in statusMessage.',
     ].join('\n');
 
     try {
@@ -379,8 +432,11 @@ export class GeminiQuizProvider implements QuizLLMProvider {
         ai.interactions.create({
           model: DEFAULT_MODEL,
           store: false,
+          generation_config: {
+            thinking_level: 'minimal',
+          },
           system_instruction:
-            'You are a careful academic OCR and document extraction assistant. Accuracy and honesty come first: never fabricate text that is not visible in the document.',
+            'Fast, accurate academic OCR assistant. Never fabricate text not visible in the document.',
           input: [
             getFileContentBlock(file),
             {
@@ -394,22 +450,10 @@ export class GeminiQuizProvider implements QuizLLMProvider {
             schema: {
               type: 'object',
               properties: {
-                status: {
-                  type: 'string',
-                  enum: ['ok', 'unreadable'],
-                },
-                statusMessage: {
-                  type: 'string',
-                  description: 'Short explanation if unreadable, otherwise empty string.',
-                },
-                extractedText: {
-                  type: 'string',
-                  description: 'Faithful transcription of readable study content.',
-                },
-                summaryTitle: {
-                  type: 'string',
-                  description: 'Concise 3 to 7 word title describing the notes.',
-                },
+                status: { type: 'string', enum: ['ok', 'unreadable'] },
+                statusMessage: { type: 'string' },
+                extractedText: { type: 'string' },
+                summaryTitle: { type: 'string' },
               },
               required: ['status', 'extractedText', 'summaryTitle'],
             },
@@ -451,10 +495,11 @@ export class GeminiQuizProvider implements QuizLLMProvider {
     }
   }
 
-  async generateQuiz(input: {
+  private async runQuizCall(input: {
     sourceText?: string;
     file?: ProviderFileInput;
     config: ProviderQuizConfig;
+    focusHint?: string;
   }): Promise<GeneratedQuizDTO> {
     const ai = this.getClient();
     const { config } = input;
@@ -462,35 +507,31 @@ export class GeminiQuizProvider implements QuizLLMProvider {
 
     const formatInstruction =
       config.format === 'multiple_choice'
-        ? 'Every question must have type "multiple_choice" with exactly 4 distinct, plausible options where correctAnswer matches one option verbatim.'
+        ? 'All "multiple_choice" with 4 distinct plausible options; correctAnswer matches one verbatim.'
         : config.format === 'true_false'
-          ? 'Every question must have type "true_false" with options ["True", "False"] and correctAnswer equal to either "True" or "False".'
+          ? 'All "true_false" with options ["True", "False"] and correctAnswer "True" or "False".'
           : config.format === 'fill_in_blank'
-            ? 'Every question must have type "fill_in_blank" with "____" inside the prompt, options [], and a concise 1-to-3 word correctAnswer drawn from the source.'
-            : 'Use a thoughtful mix of "multiple_choice" (4 options), "true_false" (options ["True", "False"]), and "fill_in_blank" (with "____" in prompt and options []).';
+            ? 'All "fill_in_blank" with "____" in prompt, options [], concise 1-3 word correctAnswer.'
+            : 'Mix "multiple_choice" (4 options), "true_false" (["True","False"]), and "fill_in_blank" ("____", options []).';
 
     const difficultyInstruction =
       config.difficulty === 'mixed'
-        ? 'Include a balanced progression of easy (recall/definition), medium (comprehension/application), and hard (relationships/analysis) questions.'
-        : `All questions should be calibrated to "${config.difficulty}" difficulty.`;
+        ? 'Mix easy, medium, and hard difficulty.'
+        : `Calibrate all questions to "${config.difficulty}".`;
 
     const subjectLine = config.subject?.trim()
-      ? `User-provided subject hint: "${config.subject.trim()}".`
-      : 'Infer a concise academic subject name from the source.';
+      ? `Subject: "${config.subject.trim()}".`
+      : 'Infer a concise 1-3 word subject.';
 
     const prompt = [
-      `Create ${config.questionCount} grounded quiz questions and up to ${Math.min(config.questionCount, 10)} concise flashcards STRICTLY from the provided study material.`,
+      `Write ${config.questionCount} distinct quiz questions STRICTLY from the source below.`,
       subjectLine,
       formatInstruction,
       difficultyInstruction,
-      'Quality rules:',
-      '- Every fact, option, and explanation must be strictly grounded in the provided material. Do NOT introduce unsupported outside facts.',
-      '- Do NOT repeat or paraphrase the same question.',
-      '- For multiple_choice, craft plausible distractors drawn from related concepts in the source so guessing is hard.',
-      '- Provide a helpful, non-spoiler hint for every question.',
-      '- Include a specific sourceReference (such as a heading, paragraph topic, or short phrase) pointing to where the answer comes from.',
-      '- If the material is blank, unreadable, or lacks enough distinct facts to form reliable grounded questions, set status to "insufficient_source" and explain clearly in statusMessage instead of inventing facts.',
-      preparedText ? `\n--- STUDY SOURCE TEXT ---\n${preparedText}\n--- END SOURCE ---` : '',
+      input.focusHint ?? '',
+      'Rules: stay 100% grounded (no outside facts), no duplicates, keep explanation/hint crisp (1 short sentence each), include short sourceReference, short 3-7 word title, 1-sentence sourceExcerpt.',
+      'If source lacks enough facts or is unreadable, set status="insufficient_source" with a short statusMessage.',
+      preparedText ? `\n--- SOURCE ---\n${preparedText}\n--- END ---` : '',
     ]
       .filter(Boolean)
       .join('\n');
@@ -499,108 +540,46 @@ export class GeminiQuizProvider implements QuizLLMProvider {
       ? [getFileContentBlock(input.file), { type: 'text' as const, text: prompt }]
       : prompt;
 
-    try {
-      const interaction = await withRetry(() =>
-        ai.interactions.create({
-          model: DEFAULT_MODEL,
-          store: false,
-          system_instruction:
-            'You are an expert educator and assessment designer creating high-clarity, tightly grounded quizzes and flashcards from student notes. Never invent facts not supported by the source. Always output strictly valid JSON conforming to the schema.',
-          input: contentBlocks,
-          response_format: {
-            type: 'text',
-            mime_type: 'application/json',
-            schema: {
-              type: 'object',
-              properties: {
-                status: {
-                  type: 'string',
-                  enum: ['ok', 'insufficient_source'],
-                },
-                statusMessage: {
-                  type: 'string',
-                  description: 'Honest explanation if source material is insufficient or unreadable.',
-                },
-                title: {
-                  type: 'string',
-                  description: 'Concise, clear study set title (3 to 8 words).',
-                },
-                subject: {
-                  type: 'string',
-                  description: 'Academic subject or topic (1 to 3 words).',
-                },
-                sourceExcerpt: {
-                  type: 'string',
-                  description: 'A short 1 to 2 sentence summary excerpt of the covered material.',
-                },
-                questions: {
-                  type: 'array',
-                  items: {
-                    type: 'object',
-                    properties: {
-                      type: {
-                        type: 'string',
-                        enum: ['multiple_choice', 'true_false', 'fill_in_blank'],
-                      },
-                      prompt: { type: 'string' },
-                      options: {
-                        type: 'array',
-                        items: { type: 'string' },
-                      },
-                      correctAnswer: { type: 'string' },
-                      explanation: { type: 'string' },
-                      hint: { type: 'string' },
-                      sourceReference: { type: 'string' },
-                      difficulty: {
-                        type: 'string',
-                        enum: ['easy', 'medium', 'hard'],
-                      },
-                      concept: { type: 'string' },
-                    },
-                    required: [
-                      'type',
-                      'prompt',
-                      'options',
-                      'correctAnswer',
-                      'explanation',
-                      'hint',
-                      'sourceReference',
-                      'difficulty',
-                      'concept',
-                    ],
-                  },
-                },
-                flashcards: {
-                  type: 'array',
-                  items: {
-                    type: 'object',
-                    properties: {
-                      front: { type: 'string' },
-                      back: { type: 'string' },
-                      explanation: { type: 'string' },
-                      sourceReference: { type: 'string' },
-                    },
-                    required: ['front', 'back', 'explanation', 'sourceReference'],
-                  },
-                },
-              },
-              required: ['status', 'title', 'subject', 'sourceExcerpt', 'questions', 'flashcards'],
-            },
-          },
-        }),
+    const thinkingLevel = config.difficulty === 'hard' ? 'low' : 'minimal';
+
+    const interaction = await withRetry(() =>
+      ai.interactions.create({
+        model: DEFAULT_MODEL,
+        store: false,
+        generation_config: {
+          thinking_level: thinkingLevel,
+        },
+        system_instruction:
+          'Fast, precise educator creating grounded quiz JSON from student notes. Never invent facts. Keep wording concise and crystal clear.',
+        input: contentBlocks,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: QUIZ_RESPONSE_SCHEMA,
+        },
+      }),
+    );
+
+    const text = interaction.output_text?.trim();
+    if (!text) {
+      throw new AIProviderError(
+        'The AI provider returned an empty response. Please try again.',
+        'PROVIDER_ERROR',
+        502,
       );
+    }
 
-      const text = interaction.output_text?.trim();
-      if (!text) {
-        throw new AIProviderError(
-          'The AI provider returned an empty response. Please try again.',
-          'PROVIDER_ERROR',
-          502,
-        );
-      }
+    const parsed = JSON.parse(text);
+    return sanitizeGeneratedQuiz(parsed);
+  }
 
-      const parsed = JSON.parse(text);
-      return sanitizeGeneratedQuiz(parsed);
+  async generateQuiz(input: {
+    sourceText?: string;
+    file?: ProviderFileInput;
+    config: ProviderQuizConfig;
+  }): Promise<GeneratedQuizDTO> {
+    try {
+      return await this.runQuizCall(input);
     } catch (error) {
       throw mapProviderError(error);
     }

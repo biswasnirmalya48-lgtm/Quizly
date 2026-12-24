@@ -93,7 +93,7 @@ export function GoogleAuthModal({ open, onClose, onSignedIn }: GoogleAuthModalPr
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/55 animate-backdrop-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/55 animate-backdrop-in overflow-y-auto"
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isSigningIn) onClose();
@@ -104,7 +104,7 @@ export function GoogleAuthModal({ open, onClose, onSignedIn }: GoogleAuthModalPr
         aria-modal="true"
         aria-labelledby="google-auth-title"
         aria-describedby="google-auth-desc"
-        className="relative w-full max-w-[440px] surface-card rounded-[3px] overflow-hidden animate-modal-in"
+        className="relative w-full max-w-[440px] max-h-[calc(100dvh-2rem)] overflow-y-auto surface-card rounded-[3px] animate-modal-in my-auto"
       >
         {/* Scrolling taxi-hazard top accent band */}
         <div className="h-3 w-full halftone-stripe border-b-2 border-ink" aria-hidden="true" />

@@ -94,7 +94,7 @@ export function LibraryView({
 
       {/* Search & filter controls */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-6">
-        <div className="relative flex-1 max-w-[400px]">
+        <div className="relative flex-1 w-full md:max-w-[400px]">
           <Search
             size={15}
             strokeWidth={2.4}
@@ -109,15 +109,15 @@ export function LibraryView({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by title, subject, or question"
-            className="w-full min-h-[42px] pl-9 pr-3 rounded-[3px] border-2 border-ink bg-surface shadow-[3px_3px_0_#161616] text-[14px] font-medium text-ink placeholder:text-ink-muted focus:outline-none"
+            placeholder="Search study sets..."
+            className="w-full min-h-[44px] sm:min-h-[42px] pl-9 pr-3 rounded-[3px] border-2 border-ink bg-surface shadow-[3px_3px_0_#161616] text-[16px] sm:text-[14px] font-medium text-ink placeholder:text-ink-muted focus:outline-none"
           />
         </div>
 
         <div
           role="tablist"
           aria-label="Filter study sets"
-          className="inline-flex items-center gap-1 p-1 rounded-[3px] bg-surface-subtle border-2 border-ink shadow-[3px_3px_0_#161616] self-start md:self-auto"
+          className="flex md:inline-flex items-center gap-1 p-1 rounded-[3px] bg-surface-subtle border-2 border-ink shadow-[3px_3px_0_#161616] w-full md:w-auto max-w-full overflow-x-auto no-scrollbar"
         >
           {[
             { id: 'all' as const, label: 'All' },
@@ -133,7 +133,7 @@ export function LibraryView({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setFilter(tab.id)}
-                className={`min-h-[32px] px-3 py-1 rounded-[2px] text-[13px] font-bold transition-colors whitespace-nowrap shrink-0 border-2 ${
+                className={`flex-1 md:flex-none min-h-[38px] md:min-h-[32px] px-2 sm:px-3 py-1 rounded-[2px] text-[12px] sm:text-[13px] font-bold transition-colors whitespace-nowrap shrink-0 border-2 ${
                   active
                     ? 'bg-poster-yellow text-ink border-ink'
                     : 'text-ink-secondary hover:text-ink border-transparent'
@@ -205,13 +205,13 @@ export function LibraryView({
                           if (e.key === 'Escape') cancelRename();
                         }}
                         autoFocus
-                        className="flex-1 min-h-[38px] px-3 rounded-[3px] border-2 border-ink bg-surface text-[15px] font-bold text-ink focus:outline-none"
+                        className="flex-1 min-w-0 min-h-[42px] sm:min-h-[38px] px-3 rounded-[3px] border-2 border-ink bg-surface text-[16px] sm:text-[15px] font-bold text-ink focus:outline-none"
                       />
                       <button
                         type="button"
                         onClick={commitRename}
                         aria-label="Save new title"
-                        className="poster-btn-primary min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-[3px]"
+                        className="poster-btn-primary min-h-[42px] min-w-[42px] sm:min-h-[38px] sm:min-w-[38px] inline-flex items-center justify-center rounded-[3px] shrink-0"
                       >
                         <Check size={16} strokeWidth={2.6} aria-hidden="true" />
                       </button>
@@ -219,7 +219,7 @@ export function LibraryView({
                         type="button"
                         onClick={cancelRename}
                         aria-label="Cancel rename"
-                        className="poster-btn-secondary min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-[3px]"
+                        className="poster-btn-secondary min-h-[42px] min-w-[42px] sm:min-h-[38px] sm:min-w-[38px] inline-flex items-center justify-center rounded-[3px] shrink-0"
                       >
                         <X size={16} strokeWidth={2.4} aria-hidden="true" />
                       </button>
@@ -270,33 +270,35 @@ export function LibraryView({
                   ) : null}
                 </div>
 
-                <div className="flex items-center gap-2 flex-wrap shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => onStartQuiz(set)}
-                    aria-label={`Start quiz for ${set.title}`}
-                    className="poster-btn-primary inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-[3px] text-[13px] whitespace-nowrap shrink-0"
-                  >
-                    <Play size={13} fill="currentColor" aria-hidden="true" />
-                    Practice
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onStartFlashcards(set)}
-                    aria-label={`Study flashcards for ${set.title}`}
-                    className="poster-btn-secondary inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[3px] text-[13px] whitespace-nowrap shrink-0"
-                  >
-                    <Layers size={14} strokeWidth={2.2} aria-hidden="true" />
-                    Flashcards
-                  </button>
+                <div className="flex items-center justify-between md:justify-end gap-2 flex-wrap shrink-0">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onStartQuiz(set)}
+                      aria-label={`Start quiz for ${set.title}`}
+                      className="poster-btn-primary inline-flex items-center gap-1.5 min-h-[42px] sm:min-h-[38px] px-3.5 py-1.5 rounded-[3px] text-[13px] whitespace-nowrap shrink-0"
+                    >
+                      <Play size={13} fill="currentColor" aria-hidden="true" />
+                      Practice
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onStartFlashcards(set)}
+                      aria-label={`Study flashcards for ${set.title}`}
+                      className="poster-btn-secondary inline-flex items-center gap-1.5 min-h-[42px] sm:min-h-[38px] px-3 py-1.5 rounded-[3px] text-[13px] whitespace-nowrap shrink-0"
+                    >
+                      <Layers size={14} strokeWidth={2.2} aria-hidden="true" />
+                      Flashcards
+                    </button>
+                  </div>
 
-                  <div className="flex items-center gap-1 pl-1">
+                  <div className="flex items-center gap-1 pl-0 md:pl-1">
                     <button
                       type="button"
                       onClick={() => startEditing(set)}
                       aria-label={`Rename ${set.title}`}
                       title="Rename"
-                      className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-[2px] border border-transparent text-ink-secondary hover:text-ink hover:bg-surface-subtle hover:border-ink transition-colors"
+                      className="min-h-[42px] min-w-[42px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center rounded-[2px] border border-transparent text-ink-secondary hover:text-ink hover:bg-surface-subtle hover:border-ink transition-colors"
                     >
                       <Pencil size={15} strokeWidth={2.2} aria-hidden="true" />
                     </button>
@@ -305,7 +307,7 @@ export function LibraryView({
                       onClick={() => exportStudySetAsJson(set)}
                       aria-label={`Export ${set.title} as JSON`}
                       title="Export JSON"
-                      className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-[2px] border border-transparent text-ink-secondary hover:text-ink hover:bg-surface-subtle hover:border-ink transition-colors"
+                      className="min-h-[42px] min-w-[42px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center rounded-[2px] border border-transparent text-ink-secondary hover:text-ink hover:bg-surface-subtle hover:border-ink transition-colors"
                     >
                       <Download size={15} strokeWidth={2.2} aria-hidden="true" />
                     </button>
@@ -314,7 +316,7 @@ export function LibraryView({
                       onClick={() => setPendingDelete(set)}
                       aria-label={`Delete ${set.title}`}
                       title="Delete"
-                      className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-[2px] border border-transparent text-ink-secondary hover:text-error hover:bg-error-soft hover:border-ink transition-colors"
+                      className="min-h-[42px] min-w-[42px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center rounded-[2px] border border-transparent text-ink-secondary hover:text-error hover:bg-error-soft hover:border-ink transition-colors"
                     >
                       <Trash2 size={15} strokeWidth={2.2} aria-hidden="true" />
                     </button>

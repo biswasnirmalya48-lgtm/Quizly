@@ -10,7 +10,7 @@ const STAGES = [
   'Reading your source material',
   'Identifying key concepts and definitions',
   'Drafting grounded questions and distractors',
-  'Writing explanations and flashcards',
+  'Polishing answers and flashcards',
 ];
 
 export function GeneratingState({ sourceLabel, questionCount }: GeneratingStateProps) {
@@ -19,7 +19,7 @@ export function GeneratingState({ sourceLabel, questionCount }: GeneratingStateP
   useEffect(() => {
     const timer = window.setInterval(() => {
       setStageIndex((current) => (current < STAGES.length - 1 ? current + 1 : current));
-    }, 1800);
+    }, 700);
     return () => window.clearInterval(timer);
   }, []);
 

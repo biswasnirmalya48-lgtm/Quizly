@@ -51,7 +51,7 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         aria-describedby="confirm-dialog-description"
-        className="w-full max-w-[420px] surface-card rounded-[3px] p-6 animate-modal-in"
+        className="w-full max-w-[420px] max-h-[calc(100dvh-2rem)] overflow-y-auto surface-card rounded-[3px] p-5 sm:p-6 animate-modal-in"
       >
         <div className="flex items-start justify-between gap-4">
           <h2 id="confirm-dialog-title" className="font-display font-black text-[32px] leading-none uppercase text-ink">
@@ -61,7 +61,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onCancel}
             aria-label="Close dialog"
-            className="p-1.5 -mt-1 -mr-1 rounded-[2px] border border-transparent text-ink hover:bg-poster-yellow hover:border-ink transition-colors"
+            className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center -mt-1 -mr-1 rounded-[2px] border border-transparent text-ink hover:bg-poster-yellow hover:border-ink transition-colors shrink-0"
           >
             <X size={18} strokeWidth={2.5} aria-hidden="true" />
           </button>
@@ -79,14 +79,14 @@ export function ConfirmDialog({
             ref={cancelBtnRef}
             type="button"
             onClick={onCancel}
-            className="poster-btn-secondary min-h-[40px] px-4 py-2 rounded-[3px] text-[14px] whitespace-nowrap shrink-0"
+            className="poster-btn-secondary min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-[3px] text-[14px] whitespace-nowrap shrink-0"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className={`min-h-[40px] px-4 py-2 rounded-[3px] text-[14px] font-bold border-2 border-ink shadow-[3px_3px_0_#161616] transition-transform active:translate-x-[1px] active:translate-y-[1px] whitespace-nowrap shrink-0 ${
+            className={`min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-[3px] text-[14px] font-bold border-2 border-ink shadow-[3px_3px_0_#161616] transition-transform active:translate-x-[1px] active:translate-y-[1px] whitespace-nowrap shrink-0 ${
               destructive
                 ? 'bg-poster-red text-white hover:opacity-95'
                 : 'bg-poster-yellow text-ink hover:bg-poster-yellow-hover'

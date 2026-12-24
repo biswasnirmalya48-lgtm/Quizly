@@ -43,12 +43,12 @@ export function HomeView({
           <img
             src="/assets/aistudio/image_b870abfd.png"
             alt="Vibrant retro-futuristic Mumbai screenprint illustration with Victoria Terminus architecture and classic black-and-yellow taxis"
-            className="absolute inset-0 w-full h-full object-cover object-[50%_14%] animate-hero-ken-burns"
+            className="absolute inset-0 w-full h-full object-cover object-[50%_10%] sm:object-[50%_14%] animate-hero-ken-burns"
             referrerPolicy="no-referrer"
           />
           {/* Measured dark scrim so extruded yellow + white prose hits ultra-crisp contrast */}
           <div
-            className="absolute inset-0 bg-gradient-to-t from-[#161616]/92 via-[#161616]/68 to-[#161616]/42"
+            className="absolute inset-0 bg-gradient-to-t from-[#161616]/95 via-[#161616]/76 to-[#161616]/48 sm:from-[#161616]/92 sm:via-[#161616]/68 sm:to-[#161616]/42"
             aria-hidden="true"
           />
           <div
@@ -159,12 +159,12 @@ export function HomeView({
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0 w-full sm:w-auto">
                     <button
                       type="button"
                       onClick={() => onStartFlashcards(set)}
                       aria-label={`Open flashcards for ${set.title}`}
-                      className="poster-btn-secondary inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[3px] text-[13px] whitespace-nowrap shrink-0"
+                      className="poster-btn-secondary inline-flex items-center justify-center gap-1.5 min-h-[42px] sm:min-h-[38px] px-3 py-1.5 rounded-[3px] text-[13px] whitespace-nowrap shrink-0"
                     >
                       <Layers size={14} strokeWidth={2.2} aria-hidden="true" />
                       Cards
@@ -173,7 +173,7 @@ export function HomeView({
                       type="button"
                       onClick={() => onStartQuiz(set)}
                       aria-label={`Start quiz for ${set.title}`}
-                      className="poster-btn-primary inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-[3px] text-[13px] whitespace-nowrap shrink-0"
+                      className="poster-btn-primary inline-flex items-center justify-center gap-1.5 min-h-[42px] sm:min-h-[38px] px-3.5 py-1.5 rounded-[3px] text-[13px] whitespace-nowrap shrink-0"
                     >
                       <Play size={13} fill="currentColor" aria-hidden="true" />
                       Quiz
