@@ -158,6 +158,21 @@ export function readTextFile(file: File): Promise<string> {
   });
 }
 
+function getFallbackErrorMessage(status: number, action: 'extract' | 'generate'): string {
+  if (status === 413) {
+    return 'This file is too large to upload (limit is ~4 MB on serverless hosting). Try a smaller photo or shorter PDF.';
+  }
+  if (status === 504) {
+    return 'The request timed out on the server. Try fewer questions or shorter notes.';
+  }
+  if (status === 404) {
+    return 'The quiz API endpoint was not found on this deployment. Redeploy after ensuring the api/ routes are included.';
+  }
+  return action === 'extract'
+    ? 'Could not extract readable text from this file.'
+    : 'Could not generate quiz right now. Please try again.';
+}
+
 export async function extractTextFromUploadedFile(
   file: UploadedFilePayload,
 ): Promise<ExtractResponse> {
@@ -175,7 +190,7 @@ export async function extractTextFromUploadedFile(
   if (!response.ok || !payload || 'error' in payload) {
     const err = payload as ApiErrorPayload | null;
     throw new ClientApiError(
-      err?.error || 'Could not extract readable text from this file.',
+      err?.error || getFallbackErrorMessage(response.status, 'extract'),
       err?.code || 'PROVIDER_ERROR',
     );
   }
@@ -202,7 +217,7 @@ export async function requestQuizGeneration(
   if (!response.ok || !payload || 'error' in payload) {
     const err = payload as ApiErrorPayload | null;
     throw new ClientApiError(
-      err?.error || 'Could not generate quiz right now. Please try again.',
+      err?.error || getFallbackErrorMessage(response.status, 'generate'),
       err?.code || 'PROVIDER_ERROR',
     );
   }
