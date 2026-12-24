@@ -63,7 +63,9 @@ Get a free key at https://aistudio.google.com/apikey. Then start the app:
 npm run dev
 ```
 
-Open http://localhost:3000. The dev server serves both the API and the Vite frontend.
+The dev server serves both the API and the Vite frontend.
+
+Live app: https://quizly-deploy.vercel.app
 
 Other scripts:
 
